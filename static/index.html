@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Prompt Lab — Gemini</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #172033;
+        background: #f5f7fb;
+        font-synthesis: none;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+      .shell { width: min(1120px, calc(100% - 40px)); margin: 0 auto; padding: 46px 0 56px; }
+      .topline { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 30px; }
+      .brand { display: flex; align-items: center; gap: 12px; }
+      .brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; color: white; background: #5368df; font-weight: 800; }
+      .eyebrow { color: #667085; font-size: .75rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+      h1 { margin: 2px 0 0; font-size: 1.15rem; letter-spacing: -.02em; }
+      #connection { display: flex; align-items: center; gap: 8px; color: #596579; font-size: .84rem; }
+      .dot { width: 8px; height: 8px; border-radius: 50%; background: #d3a33c; }
+      .dot.ready { background: #28a477; }
+      .intro { margin-bottom: 24px; }
+      .intro h2 { margin: 0 0 8px; font-size: clamp(1.7rem, 3vw, 2.35rem); letter-spacing: -.045em; }
+      .intro p { max-width: 700px; margin: 0; color: #637087; line-height: 1.6; }
+      .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, .84fr); gap: 20px; align-items: stretch; }
+      .card { min-width: 0; background: white; border: 1px solid #e1e6ef; border-radius: 16px; box-shadow: 0 8px 26px #1c2a4410; }
+      .controls { padding: 22px; }
+      .section-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 17px; }
+      .section-heading h3 { margin: 0; font-size: .98rem; }
+      .step { color: #8993a5; font-size: .76rem; font-weight: 700; }
+      .field { margin-bottom: 18px; }
+      label { display: block; margin-bottom: 7px; color: #39445a; font-size: .83rem; font-weight: 700; }
+      .hint { margin: -2px 0 8px; color: #8791a3; font-size: .75rem; }
+      textarea, input { font: inherit; }
+      textarea { display: block; width: 100%; min-height: 96px; padding: 12px 13px; resize: vertical; border: 1px solid #d6dce7; border-radius: 10px; outline: none; color: #202b40; background: #fff; line-height: 1.5; }
+      textarea:focus, input:focus { border-color: #6879e6; box-shadow: 0 0 0 3px #6879e61c; }
+      #system-instruction { min-height: 82px; }
+      #prompt { min-height: 128px; }
+      .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+      .preset { padding: 8px 11px; border: 1px solid #dce2ed; border-radius: 9px; color: #49556b; background: #fff; font: inherit; font-size: .78rem; cursor: pointer; }
+      .preset:hover, .preset.active { border-color: #7785e8; color: #384bb6; background: #f2f4ff; }
+      .parameters { display: grid; grid-template-columns: minmax(0, 1fr) 132px; gap: 18px; align-items: end; margin: 3px 0 20px; }
+      .range-head { display: flex; align-items: center; justify-content: space-between; }
+      .range-head output { color: #384bb6; font-size: .84rem; font-variant-numeric: tabular-nums; font-weight: 750; }
+      input[type="range"] { width: 100%; accent-color: #596cde; }
+      input[type="number"] { width: 100%; height: 39px; padding: 7px 10px; border: 1px solid #d6dce7; border-radius: 9px; outline: none; }
+      .range-scale { display: flex; justify-content: space-between; margin-top: 1px; color: #939cad; font-size: .69rem; }
+      .run-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .run-note { color: #8791a3; font-size: .75rem; }
+      #run { min-width: 145px; padding: 11px 17px; border: 0; border-radius: 10px; color: white; background: #5368d9; font: inherit; font-size: .86rem; font-weight: 700; cursor: pointer; }
+      #run:hover { background: #4357c7; }
+      #run:disabled { opacity: .58; cursor: wait; }
+      .output { display: flex; flex-direction: column; min-height: 100%; overflow: hidden; }
+      .output-head { display: flex; justify-content: space-between; align-items: center; padding: 19px 21px; border-bottom: 1px solid #e9edf3; }
+      .output-head h3 { margin: 0; font-size: .98rem; }
+      .live { display: flex; align-items: center; gap: 7px; color: #8a94a5; font-size: .73rem; }
+      .live.active { color: #4357c7; }
+      .live.active .dot { background: #5368d9; animation: pulse 1s infinite alternate; }
+      @keyframes pulse { to { opacity: .35; } }
+      #response { flex: 1; min-height: 255px; margin: 0; padding: 22px; overflow-wrap: anywhere; white-space: pre-wrap; color: #334057; font: inherit; font-size: .91rem; line-height: 1.7; }
+      #response.empty { color: #929bac; }
+      #response.error { color: #ae3030; }
+      .telemetry { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px 18px 18px; border-top: 1px solid #e9edf3; }
+      .metric { padding: 11px 12px; border: 1px solid #edf0f5; border-radius: 10px; background: #fafbfe; }
+      .metric-label { display: block; margin-bottom: 5px; color: #8791a3; font-size: .7rem; }
+      .metric-value { color: #26334c; font-size: 1rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+      .under-the-hood { margin-top: 20px; padding: 17px 20px; }
+      .under-the-hood h3 { margin: 0 0 10px; font-size: .82rem; }
+      .details { display: flex; flex-wrap: wrap; gap: 8px 20px; color: #6f7a8e; font-size: .77rem; }
+      .details strong { color: #3e4a60; font-weight: 650; }
+      #status { margin-top: 16px; color: #707c91; font-size: .78rem; }
+      @media (max-width: 800px) {
+        .shell { width: min(650px, calc(100% - 28px)); padding-top: 28px; }
+        .layout { grid-template-columns: 1fr; }
+        .output { min-height: 390px; }
+      }
+      @media (max-width: 450px) {
+        .shell { width: calc(100% - 20px); }
+        .controls { padding: 17px; }
+        .parameters { grid-template-columns: 1fr 106px; gap: 12px; }
+        .telemetry { gap: 6px; padding: 12px; }
+        .metric { padding: 9px 8px; }
+        .metric-value { font-size: .9rem; }
+        .run-note { max-width: 170px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topline">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">P</div>
+          <div>
+            <div class="eyebrow">Gemini API</div>
+            <h1>Prompt Lab</h1>
+          </div>
+        </div>
+        <div id="connection"><span id="connection-dot" class="dot"></span><span id="connection-text">Checking API key…</span></div>
+      </header>
+
+      <section class="intro">
+        <h2>See what happens under the hood.</h2>
+        <p>Shape a prompt, tune generation parameters, then watch a streamed response arrive with token usage and latency.</p>
+      </section>
+
+      <section class="layout" aria-label="Prompt playground">
+        <form id="playground" class="card controls">
+          <div class="section-heading">
+            <h3>Build your request</h3>
+            <span class="step">01 / INPUT</span>
+          </div>
+
+          <div class="field">
+            <label for="system-instruction">System instruction</label>
+            <p class="hint">Set the model’s role, style, or response rules.</p>
+            <textarea id="system-instruction" maxlength="8000">You are a helpful, accurate assistant. Be clear and concise.</textarea>
+          </div>
+
+          <div class="field">
+            <label>Try a preset</label>
+            <div class="presets" role="group" aria-label="Prompt presets">
+              <button class="preset" type="button" data-preset="summarize">Summarize text</button>
+              <button class="preset" type="button" data-preset="explain">Explain like I’m 5</button>
+              <button class="preset" type="button" data-preset="json">Extract JSON</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="prompt">User prompt</label>
+            <textarea id="prompt" maxlength="20000" placeholder="Write the task or question you want the model to answer…" required></textarea>
+          </div>
+
+          <div class="parameters">
+            <div>
+              <div class="range-head">
+                <label for="temperature">Temperature</label>
+                <output id="temperature-value" for="temperature">0.7</output>
+              </div>
+              <input id="temperature" type="range" min="0" max="1" step="0.1" value="0.7">
+              <div class="range-scale"><span>More focused · 0.0</span><span>More varied · 1.0</span></div>
+            </div>
+            <div>
+              <label for="max-tokens">Max output tokens</label>
+              <input id="max-tokens" type="number" min="1" max="8192" step="1" value="512" required>
+            </div>
+          </div>
+
+          <div class="run-row">
+            <span class="run-note">Uses the Gemini API key from your local <code>.env</code>.</span>
+            <button id="run" type="submit">Run prompt <span aria-hidden="true">↗</span></button>
+          </div>
+        </form>
+
+        <section class="card output" aria-label="Model response">
+          <div class="output-head">
+            <h3>Model response</h3>
+            <span id="live-status" class="live"><span class="dot"></span><span id="live-text">Ready</span></span>
+          </div>
+          <pre id="response" class="empty">Your streamed response will appear here.</pre>
+          <div class="telemetry" aria-label="Run telemetry">
+            <div class="metric"><span class="metric-label">Input tokens</span><span id="input-tokens" class="metric-value">—</span></div>
+            <div class="metric"><span class="metric-label">Output tokens</span><span id="output-tokens" class="metric-value">—</span></div>
+            <div class="metric"><span class="metric-label">Latency</span><span id="latency" class="metric-value">—</span></div>
+          </div>
+        </section>
+      </section>
+
+      <section class="card under-the-hood" aria-label="Request details">
+        <h3>Under the hood</h3>
+        <div class="details">
+          <span>Provider <strong>Google Gemini</strong></span>
+          <span>Model <strong id="model-name">—</strong></span>
+          <span>Temperature <strong id="used-temperature">—</strong></span>
+          <span>Max output tokens <strong id="used-max-tokens">—</strong></span>
+        </div>
+      </section>
+      <p id="status" role="status">Prompts and settings are sent to Gemini from the local FastAPI server.</p>
+    </main>
+
+    <script>
+      const form = document.querySelector("#playground");
+      const systemInstruction = document.querySelector("#system-instruction");
+      const promptInput = document.querySelector("#prompt");
+      const temperature = document.querySelector("#temperature");
+      const temperatureValue = document.querySelector("#temperature-value");
+      const maxTokens = document.querySelector("#max-tokens");
+      const runButton = document.querySelector("#run");
+      const responseOutput = document.querySelector("#response");
+      const liveStatus = document.querySelector("#live-status");
+      const liveText = document.querySelector("#live-text");
+      const statusText = document.querySelector("#status");
+      const telemetry = {
+        input: document.querySelector("#input-tokens"),
+        output: document.querySelector("#output-tokens"),
+        latency: document.querySelector("#latency")
+      };
+
+      const presets = {
+        summarize: {
+          system: "Summarize the supplied text accurately. Keep the main ideas and important details; do not add facts.",
+          prompt: "Summarize this text in three concise bullet points:\n\n[Paste text to summarize here]"
+        },
+        explain: {
+          system: "Explain concepts in simple language for a five-year-old. Use a familiar analogy and avoid jargon.",
+          prompt: "Explain how a rainbow forms."
+        },
+        json: {
+          system: "Extract the requested information and return only valid JSON. Do not include markdown fences or commentary.",
+          prompt: "Extract the person, organization, and date from this text. Use keys person, organization, and date; use null when a value is missing.\n\n[Paste text here]"
+        }
+      };
+
+      function resetTelemetry() {
+        telemetry.input.textContent = "—";
+        telemetry.output.textContent = "—";
+        telemetry.latency.textContent = "—";
+      }
+
+      function handleEvent(eventName, data) {
+        if (eventName === "chunk") {
+          responseOutput.textContent += data.text;
+          responseOutput.classList.remove("empty");
+          return;
+        }
+        if (eventName === "metadata") {
+          telemetry.input.textContent = data.input_tokens ?? "Unavailable";
+          telemetry.output.textContent = data.output_tokens ?? "Unavailable";
+          telemetry.latency.textContent = `${data.latency_ms} ms`;
+          document.querySelector("#model-name").textContent = data.model;
+          document.querySelector("#used-temperature").textContent = Number(data.temperature).toFixed(1);
+          document.querySelector("#used-max-tokens").textContent = data.max_tokens;
+          liveText.textContent = "Complete";
+          return;
+        }
+        if (eventName === "error") throw new Error(data.detail || "Generation failed.");
+      }
+
+      async function consumeEvents(response) {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        function dispatch(frame) {
+          let eventName = "message";
+          const dataLines = [];
+          for (const line of frame.split("\n")) {
+            if (line.startsWith("event:")) eventName = line.slice(6).trim();
+            if (line.startsWith("data:")) dataLines.push(line.slice(5).trimStart());
+          }
+          if (dataLines.length) handleEvent(eventName, JSON.parse(dataLines.join("\n")));
+        }
+
+        while (true) {
+          const { value, done } = await reader.read();
+          buffer = (buffer + decoder.decode(value, { stream: !done })).replace(/\r\n/g, "\n");
+          let boundary;
+          while ((boundary = buffer.indexOf("\n\n")) !== -1) {
+            dispatch(buffer.slice(0, boundary));
+            buffer = buffer.slice(boundary + 2);
+          }
+          if (done) break;
+        }
+        if (buffer.trim()) dispatch(buffer);
+      }
+
+      temperature.addEventListener("input", () => {
+        temperatureValue.value = Number(temperature.value).toFixed(1);
+        temperatureValue.textContent = temperatureValue.value;
+      });
+
+      document.querySelectorAll("[data-preset]").forEach(button => {
+        button.addEventListener("click", () => {
+          const preset = presets[button.dataset.preset];
+          systemInstruction.value = preset.system;
+          promptInput.value = preset.prompt;
+          document.querySelectorAll("[data-preset]").forEach(item => item.classList.toggle("active", item === button));
+          promptInput.focus();
+        });
+      });
+
+      fetch("/api/status")
+        .then(async response => {
+          if (!response.ok) throw new Error("Could not read server status.");
+          return response.json();
+        })
+        .then(data => {
+          document.querySelector("#model-name").textContent = data.model;
+          const dot = document.querySelector("#connection-dot");
+          const connection = document.querySelector("#connection-text");
+          dot.classList.toggle("ready", data.api_key_configured);
+          connection.textContent = data.api_key_configured ? "API key configured" : "API key not configured";
+          if (!data.api_key_configured) statusText.textContent = "Add GEMINI_API_KEY to the project .env file, then restart the server.";
+        })
+        .catch(error => {
+          document.querySelector("#connection-text").textContent = "Server status unavailable";
+          statusText.textContent = error.message;
+        });
+
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!form.reportValidity()) return;
+
+        const requestData = {
+          system_instruction: systemInstruction.value,
+          prompt: promptInput.value,
+          temperature: Number(temperature.value),
+          max_tokens: Number(maxTokens.value)
+        };
+        responseOutput.textContent = "";
+        responseOutput.classList.remove("empty", "error");
+        resetTelemetry();
+        liveStatus.classList.add("active");
+        liveText.textContent = "Generating";
+        runButton.disabled = true;
+        statusText.textContent = "Streaming response from Gemini…";
+
+        try {
+          const response = await fetch("/api/generate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(requestData)
+          });
+          if (!response.ok) {
+            const error = await response.json();
+            throw new Error(error.detail || "Request failed.");
+          }
+          await consumeEvents(response);
+          statusText.textContent = "Run complete. Adjust a parameter and run again to compare.";
+        } catch (error) {
+          responseOutput.textContent = error.message;
+          responseOutput.classList.add("error");
+          liveText.textContent = "Error";
+          statusText.textContent = "The request did not complete. Check the message above and your server terminal.";
+        } finally {
+          liveStatus.classList.remove("active");
+          runButton.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>
